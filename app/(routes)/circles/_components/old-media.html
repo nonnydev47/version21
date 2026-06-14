@@ -1,0 +1,20 @@
+{firstImage ? (
+                                <div className="relative w-full aspect-video bg-gray-100 dark:bg-slate-900 rounded-xl overflow-hidden border border-gray-200 dark:border-slate-800 mb-4">
+                                    <Image
+                                        src={firstImage}
+                                        alt={item.title ?? "Post image"}
+                                        fill
+                                        className="object-cover transition-transform duration-300 group-hover:scale-105"
+                                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 80vw, 600px"
+                                    />
+                                    {hasMultipleImages && (
+                                        <div className="absolute top-3 right-3 bg-black/60 backdrop-blur-sm text-white text-xs font-semibold px-2.5 py-1.5 rounded-full">
+                                            +{item.imageLinks!.length - 1}
+                                        </div>
+                                    )}
+                                </div>
+                            ) : (
+                                <div className="relative w-full aspect-video bg-gradient-to-br from-gray-50 to-gray-100 dark:from-slate-900 dark:to-slate-800 rounded-xl flex items-center justify-center border border-gray-200 dark:border-slate-800 mb-4">
+                                    <ShoppingCart className="w-12 h-12 text-gray-300 dark:text-slate-700" />
+                                </div>
+                            )}

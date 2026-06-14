@@ -1,0 +1,800 @@
+generator client {
+  provider      = "prisma-client-js"
+  output        = "../lib/generated/prisma"
+  binaryTargets = ["native", "debian-openssl-1.1.x"]
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id                          String                   @id @default(uuid())
+  clerkId                     String                   @unique
+  email                       String                   @unique
+  username                    String?                  @unique
+  webpushrSid                 String?
+  createdAt                   DateTime                 @default(now())
+  updatedAt                   DateTime                 @updatedAt
+  isNewUser                   Boolean                  @default(true)
+  isVerified                  Boolean                  @default(false)
+  age                         Int?
+  bio                         String?
+  isAdmin                     Boolean?                 @default(false)
+  isBanned                    Boolean?                 @default(false)
+  isDeleted                   Boolean?                 @default(false)
+  isOnline                    Boolean?                 @default(false)
+  isSuspended                 Boolean?                 @default(false)
+  isVerifiedSeller            Boolean?                 @default(false)
+  location                    String?
+  phoneNumber                 String?
+  profilePicture              String?
+  ranking                     Int?
+  websites                    String[]
+  links                       String[]
+  refCode                     String?                  @unique
+  storeSubscriptionEnd        DateTime?
+  storeSubscriptionPlan       String?
+  storeSubscriptionStart      DateTime?
+  storeSubscriptionStatus     String?                  @default("INACTIVE")
+  name                        String?
+  bannerImage                 String?
+  affiliateCode               String?                  @unique
+  affiliateParentId           String?
+  isAffiliateParent           Boolean                  @default(false)
+  referredBy                  String?
+  verificationStatus          String                   @default("not_started")
+  hasSeenStoreModal           Boolean                  @default(false)
+  hasSeenVerifiedModal        Boolean                  @default(false)
+  trustScore                  Int                      @default(200)
+  boughtStore                 Boolean                  @default(false)
+  affiliateApplier            AffiliateApplication[]
+  referralsMade               AffiliateEarning[]       @relation("ReferredUser")
+  earnings                    AffiliateEarning[]       @relation("EarningUser")
+  bankDetails                 BankDetails[]            @relation("UserBankDetails")
+  buys                        Buy[]                    @relation("UserBuys")
+  comments                    Comment[]                @relation("UserComments")
+  following                   Connect[]                @relation("UserFollowing")
+  followers                   Connect[]                @relation("UserFollowers")
+  contents                    Content[]                @relation("UserContents")
+  flags                       Flag[]                   @relation("Flags")
+  interactions                Interaction[]            @relation("UserInteractions")
+  likes                       Like[]                   @relation("UserLikes")
+  receivedMessages            Message[]                @relation("ReceivedMessages")
+  sentMessages                Message[]                @relation("SentMessages")
+  notifications               Notification[]
+  ContentViewers              PageView[]               @relation("ContentViewers")
+  profileViewers              PageView[]               @relation("ProfileViewers")
+  pageViews                   PageView[]               @relation("UserPageViews")
+  pollVotes                   PollVote[]
+  priceNegotiationsProposed   PriceNegotiation[]
+  products                    Product[]                @relation("UserProducts")
+  ratings                     Rating[]                 @relation("UserRatings")
+  resellBuyers                Resell[]                 @relation("ResellBuyer")
+  resells                     Resell[]                 @relation("UserResells")
+  resellsAsVendor             Resell[]                 @relation("UserResellsAsVendor")
+  resourcePacks               ResourcePack[]           @relation("ResourcePacksToUser")
+  schedules                   Scheduler[]
+  mediaLinks                  SocialMedia[]
+  userTasks                   Task[]
+  expenditures                Transaction[]            @relation("UserExpenditures")
+  transactions                Transaction[]            @relation("UserSales")
+  receivedTransactionMessages TransactionMessage[]     @relation("ReceivedTransactionMessages")
+  sentTransactionMessages     TransactionMessage[]     @relation("SentTransactionMessages")
+  transactionParticipants     TransactionParticipant[]
+  upsellCustomers             Upsell[]                 @relation("UpsellCustomer")
+  upsells                     Upsell[]                 @relation("UserUpsells")
+  upsellsAsVendor             Upsell[]                 @relation("UserUpsellsAsVendor")
+  affiliateParent             User?                    @relation("AffiliateParentChildren", fields: [affiliateParentId], references: [id])
+  affiliateChildren           User[]                   @relation("AffiliateParentChildren")
+  referredByUser              User?                    @relation("UserReferrals", fields: [referredBy], references: [refCode])
+  referrals                   User[]                   @relation("UserReferrals")
+
+  @@index([clerkId], map: "idx_user_clerk")
+  @@index([email], map: "idx_user_email")
+  @@index([username], map: "idx_user_username")
+  @@index([refCode], map: "idx_user_refcode")
+  @@index([referredBy], map: "idx_user_referred")
+  @@index([affiliateParentId], map: "idx_user_affiliate_parent")
+  @@index([affiliateCode], map: "idx_user_affiliate_code")
+}
+
+model SocialMedia {
+  id         String   @id @default(cuid())
+  userId     String
+  socialType String
+  socialLink String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  user       User     @relation(fields: [userId], references: [id])
+}
+
+model AffiliateApplication {
+  id           String   @id @default(cuid())
+  userId       String
+  cacImages    String[]
+  cacNumber    String
+  socialImages String[]
+  socialLinks  String[]
+  role         String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id])
+}
+
+model AffiliateEarning {
+  id             String   @id @default(cuid())
+  amount         Int
+  type           String
+  createdAt      DateTime @default(now())
+  userId         String
+  referredUserId String
+  referredUser   User     @relation("ReferredUser", fields: [referredUserId], references: [id])
+  user           User     @relation("EarningUser", fields: [userId], references: [id])
+
+  @@index([referredUserId])
+}
+
+model EmailSubscriber {
+  id        String   @id @default(cuid())
+  email     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model BankDetails {
+  id            String   @id @default(cuid())
+  type          String
+  name          String
+  accountNumber String
+  bankCode      String
+  currency      String
+  userId        String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  recipientCode String?
+  bankName      String?
+  bankId        String?
+  user          User     @relation("UserBankDetails", fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Connect {
+  id          String   @id @default(cuid())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  followerId  String
+  followingId String
+  status      String
+  follower    User     @relation("UserFollowing", fields: [followerId], references: [id])
+  following   User     @relation("UserFollowers", fields: [followingId], references: [id])
+
+  @@index([followerId, status], map: "idx_connect_follower")
+  @@index([followingId, status], map: "idx_connect_following")
+  @@index([followerId, followingId], map: "idx_connect_relationship")
+}
+
+model Content {
+  id               String         @id @default(uuid())
+  clerkId          String
+  userId           String
+  productId        String?
+  type             String
+  title            String
+  description      String
+  commissionType   String?
+  commissionAmount Int?
+  price            Int?
+  salePrice        Int?
+  links            String[]
+  imageLinks       String[]
+  videoLink        String?
+  channels         String[]
+  published        Boolean?       @default(false)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  location         String?
+  palette          String?
+  beginTime        DateTime?
+  slug             String?        @unique
+  buys             Buy[]
+  comments         Comment[]
+  product          Product?       @relation(fields: [productId], references: [id])
+  user             User           @relation("UserContents", fields: [userId], references: [id], onDelete: Cascade)
+  flags            Flag[]         @relation("FlaggedContents")
+  interactions     Interaction[]
+  likes            Like[]
+  pageViews        PageView[]
+  poll             Poll[]         @relation("PollToContent")
+  ratings          Rating[]
+  resells          Resell[]
+  resourcePacks    ResourcePack[] @relation("ResourcePacksToContent")
+  schedules        Scheduler[]
+  transactions     Transaction[]  @relation("TransactionContent")
+  upsells          Upsell[]
+
+  @@index([published, createdAt(sort: Desc), id(sort: Desc)], map: "idx_content_feed_query")
+  @@index([userId, published, createdAt(sort: Desc)], map: "idx_content_user_published")
+  @@index([userId, beginTime, published], map: "idx_content_scheduled")
+  @@index([type, published, createdAt(sort: Desc)], map: "idx_content_type_feed")
+  @@index([location, published, createdAt(sort: Desc)], map: "idx_content_location")
+}
+
+model Product {
+  id                      String        @id @default(uuid())
+  clerkId                 String
+  userId                  String
+  type                    String
+  name                    String
+  description             String
+  brand                   String
+  model                   String?
+  condition               String
+  SEO                     String[]
+  category                String
+  subCategory             String
+  SKU                     String?
+  barcode                 String?
+  barcodeNumber           String?
+  qrCode                  String?
+  colors                  String[]
+  sizes                   String[]
+  material                String?
+  dimensions              String?
+  technicalSpecifications String[]
+  specialFeatures         String[]
+  compatibility           String[]
+  images                  String[]
+  videoLink               String?
+  embedLink               String?
+  embedAffiliateLink      String?
+  manufacturingDate       String?
+  batchNumber             String?
+  expiryDate              String?
+  shippingWeight          String?
+  shippingMethod          String?
+  shippingCost            String?
+  deliveryTime            String?
+  returnPolicy            String?
+  accessMethod            String?
+  quantity                Int
+  minimumOrder            Int?
+  warranty                String?
+  certifications          String[]
+  audienceDemographics    String[]
+  ageRange                String?
+  published               Boolean?      @default(false)
+  createdAt               DateTime      @default(now())
+  updatedAt               DateTime      @updatedAt
+  originalStock           Int?
+  contents                Content[]
+  user                    User          @relation("UserProducts", fields: [userId], references: [id], onDelete: Cascade)
+  Transactions            Transaction[]
+}
+
+model Message {
+  id           String   @id @default(uuid())
+  messageTitle String?
+  message      String
+  status       String
+  senderId     String
+  recipientId  String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  files        String[]
+  images       String[] @default([])
+  video        String?
+  isRead       Boolean? @default(false)
+  recipient    User     @relation("ReceivedMessages", fields: [recipientId], references: [id], onDelete: Cascade)
+  sender       User     @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+}
+
+model Poll {
+  id        String     @id @default(uuid())
+  contentId String
+  question  String
+  options   String[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  content   Content    @relation("PollToContent", fields: [contentId], references: [id], onDelete: Cascade)
+  votes     PollVote[]
+}
+
+model PollVote {
+  id          String   @id @default(uuid())
+  pollId      String
+  userId      String
+  optionIndex Int
+  createdAt   DateTime @default(now())
+  poll        Poll     @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([pollId, userId])
+}
+
+model Like {
+  id        String   @id @default(uuid())
+  clerkId   String
+  userId    String?
+  contentId String
+  type      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  content   Content  @relation(fields: [contentId], references: [id])
+  user      User?    @relation("UserLikes", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([contentId, createdAt(sort: Desc)], map: "idx_like_content")
+  @@index([userId, contentId], map: "idx_like_user_content")
+  @@index([userId, createdAt(sort: Desc)], map: "idx_like_user_activity")
+}
+
+model Rating {
+  id        String   @id @default(uuid())
+  clerkId   String
+  userId    String?
+  contentId String
+  rating    Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  content   Content  @relation(fields: [contentId], references: [id])
+  user      User?    @relation("UserRatings", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([contentId], map: "idx_rating_content")
+  @@index([userId, contentId], map: "idx_rating_user_content")
+}
+
+model Interaction {
+  id        String   @id @default(uuid())
+  clerkId   String
+  contentId String?
+  type      String
+  userId    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  message   String?
+  content   Content? @relation(fields: [contentId], references: [id])
+  user      User?    @relation("UserInteractions", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([clerkId, contentId, type, createdAt])
+  @@index([contentId, type])
+  @@index([contentId, type, createdAt(sort: Desc)], map: "idx_interaction_stats")
+  @@index([userId, type, createdAt(sort: Desc)], map: "idx_interaction_user")
+}
+
+model Comment {
+  id        String        @id @default(uuid())
+  userId    String?
+  message   String
+  contentId String
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  parentId  String?
+  content   Content       @relation(fields: [contentId], references: [id])
+  parent    Comment?      @relation("CommentToReplies", fields: [parentId], references: [id])
+  replies   Comment[]     @relation("CommentToReplies")
+  user      User?         @relation("UserComments", fields: [userId], references: [id], onDelete: Cascade)
+  ratings   RateComment[] @relation("UserRateComments")
+
+  @@index([contentId, createdAt(sort: Desc)], map: "idx_comment_content")
+  @@index([parentId, createdAt(sort: Desc)], map: "idx_comment_replies")
+  @@index([userId, createdAt(sort: Desc)], map: "idx_comment_user")
+}
+
+model RateComment {
+  id        String   @id @default(uuid())
+  userId    String?
+  type      String
+  commentId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  comment   Comment  @relation("UserRateComments", fields: [commentId], references: [id], onDelete: Cascade)
+}
+
+model PageView {
+  id              String   @id @default(uuid())
+  userId          String?
+  contentId       String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  contentViewerId String?
+  profileViewerId String?
+  content         Content? @relation(fields: [contentId], references: [id])
+  contentViewer   User?    @relation("ContentViewers", fields: [contentViewerId], references: [id])
+  profileViewer   User?    @relation("ProfileViewers", fields: [profileViewerId], references: [id])
+  user            User?    @relation("UserPageViews", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([contentId, createdAt(sort: Desc)], map: "idx_pageview_content")
+  @@index([userId, createdAt(sort: Desc)], map: "idx_pageview_user")
+  @@index([profileViewerId, createdAt(sort: Desc)], map: "idx_pageview_profile")
+}
+
+model Upsell {
+  id                   String                @id @default(uuid())
+  upsellerId           String
+  contentId            String
+  originalPrice        Int
+  upsellPrice          Int
+  updatedAt            DateTime              @updatedAt
+  createdAt            DateTime              @default(now())
+  customerId           String?
+  upsellFinalPrice     Int?
+  vendorId             String?
+  vendorFinalPrice     Int?
+  transactionChatRooms TransactionChatRoom[]
+  content              Content               @relation(fields: [contentId], references: [id])
+  customer             User?                 @relation("UpsellCustomer", fields: [customerId], references: [id], onDelete: Cascade)
+  upseller             User                  @relation("UserUpsells", fields: [upsellerId], references: [id], onDelete: Cascade)
+  vendor               User?                 @relation("UserUpsellsAsVendor", fields: [vendorId], references: [id], onDelete: Cascade)
+}
+
+model Resell {
+  id                   String                @id @default(uuid())
+  resellerId           String
+  contentId            String
+  updatedAt            DateTime              @updatedAt
+  createdAt            DateTime              @default(now())
+  commission           Int
+  originalPrice        Int
+  commissionType       String
+  resellFinalPrice     Int?
+  buyerId              String?
+  vendorId             String?
+  fixedCommission      Int?
+  vendorFinalPrice     Int?
+  buyer                User?                 @relation("ResellBuyer", fields: [buyerId], references: [id])
+  content              Content               @relation(fields: [contentId], references: [id])
+  reseller             User                  @relation("UserResells", fields: [resellerId], references: [id], onDelete: Cascade)
+  vendor               User?                 @relation("UserResellsAsVendor", fields: [vendorId], references: [id])
+  transactionChatRooms TransactionChatRoom[]
+}
+
+model Buy {
+  id                   String                @id @default(uuid())
+  contentId            String?
+  updatedAt            DateTime              @updatedAt
+  createdAt            DateTime              @default(now())
+  buyerCustomerId      String
+  finalPrice           Int?
+  price                Int?
+  buyCustomer          User                  @relation("UserBuys", fields: [buyerCustomerId], references: [id], onDelete: Cascade)
+  content              Content?              @relation(fields: [contentId], references: [id])
+  transactionChatRooms TransactionChatRoom[]
+
+  @@index([contentId, createdAt(sort: Desc)], map: "idx_buy_content")
+  @@index([buyerCustomerId, createdAt(sort: Desc)], map: "idx_buy_user")
+}
+
+model Transaction {
+  id              String           @id @default(uuid())
+  sellerId        String
+  productId       String?
+  buyerId         String
+  updatedAt       DateTime         @updatedAt
+  createdAt       DateTime         @default(now())
+  refCode         String?
+  type            String?
+  status          String?
+  price           Int?
+  contentId       String?
+  metadata        Json?
+  scheduledSplits ScheduledSplit[]
+  buyer           User             @relation("UserExpenditures", fields: [buyerId], references: [id], onDelete: Cascade)
+  content         Content?         @relation("TransactionContent", fields: [contentId], references: [id])
+  product         Product?         @relation(fields: [productId], references: [id])
+  seller          User             @relation("UserSales", fields: [sellerId], references: [id], onDelete: Cascade)
+}
+
+model Flag {
+  id        String       @id @default(uuid())
+  flaggerId String
+  contentId String
+  updatedAt DateTime     @updatedAt
+  createdAt DateTime     @default(now())
+  content   Content      @relation("FlaggedContents", fields: [contentId], references: [id], onDelete: Cascade)
+  flagger   User         @relation("Flags", fields: [flaggerId], references: [id], onDelete: Cascade)
+  data      FlagReason[] @relation("FlagData")
+}
+
+model FlagReason {
+  id        String   @id @default(uuid())
+  flagId    String
+  reason    String
+  type      String
+  message   String
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+  flag      Flag     @relation("FlagData", fields: [flagId], references: [id])
+}
+
+model PendingReferral {
+  id        String   @id @default(uuid())
+  sessionId String   @unique
+  refCode   String
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+}
+
+model ResourcePack {
+  id                   String              @id @default(uuid())
+  type                 String
+  userId               String
+  contentId            String?
+  price                Int
+  targetCategories     String[]
+  beginTime            DateTime?
+  endTime              DateTime?
+  updatedAt            DateTime            @updatedAt
+  createdAt            DateTime            @default(now())
+  name                 String?
+  quantity             Int?
+  timeSpan             Int
+  used                 Int?
+  resourceBundlePackId String?
+  content              Content?            @relation("ResourcePacksToContent", fields: [contentId], references: [id], onDelete: Cascade)
+  resourceBundlePack   ResourceBundlePack? @relation(fields: [resourceBundlePackId], references: [id], onDelete: Cascade)
+  user                 User                @relation("ResourcePacksToUser", fields: [userId], references: [id], onDelete: Cascade)
+  schedules            Scheduler[]
+}
+
+model ResourceBundlePack {
+  id            String         @id @default(uuid())
+  name          String
+  quantity      Int
+  updatedAt     DateTime       @updatedAt
+  createdAt     DateTime       @default(now())
+  resourcePacks ResourcePack[]
+}
+
+model Scheduler {
+  id           String        @id @default(uuid())
+  date         DateTime?
+  contentId    String?
+  resourceId   String?
+  updatedAt    DateTime      @updatedAt
+  createdAt    DateTime      @default(now())
+  description  String?
+  time         String?
+  title        String?
+  userId       String
+  content      Content?      @relation(fields: [contentId], references: [id])
+  resourcePack ResourcePack? @relation(fields: [resourceId], references: [id])
+  user         User          @relation(fields: [userId], references: [id])
+}
+
+model Payment {
+  id                    String               @id @default(uuid())
+  reference             String               @unique
+  email                 String
+  amount                Int
+  status                String
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+  rawResponse           Json?
+  transactionChatRoomId String?
+  transactionChatRoom   TransactionChatRoom? @relation(fields: [transactionChatRoomId], references: [id])
+  metadata              PaymentMetadata?
+  scheduledSplit        ScheduledSplit?
+
+  @@index([transactionChatRoomId])
+  @@index([status])
+}
+
+model PaymentMetadata {
+  id                String  @id @default(uuid())
+  paymentId         String  @unique
+  transactionRoomId String?
+  vendorId          String
+  upsellerId        String?
+  buyerId           String
+  resellerId        String?
+  itemsTotal        Int
+  platformFee       Int
+  type              String
+  payment           Payment @relation(fields: [paymentId], references: [id])
+}
+
+model Payout {
+  id               String          @id @default(uuid())
+  updatedAt        DateTime        @updatedAt
+  createdAt        DateTime        @default(now())
+  party            String
+  paymentReference String
+  rawResponse      Json?
+  status           String
+  scheduledSplitId String?
+  scheduledSplit   ScheduledSplit? @relation("ScheduledSplitPayouts", fields: [scheduledSplitId], references: [id])
+}
+
+model TransactionChatRoom {
+  id                  String                   @id @default(uuid())
+  upsellId            String?
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
+  resellId            String?
+  buyId               String?
+  payments            Payment[]
+  priceNegotiations   PriceNegotiation[]
+  buy                 Buy?                     @relation(fields: [buyId], references: [id], onDelete: Cascade)
+  resell              Resell?                  @relation(fields: [resellId], references: [id], onDelete: Cascade)
+  upsell              Upsell?                  @relation(fields: [upsellId], references: [id], onDelete: Cascade)
+  issues              TransactionIssue[]
+  transactionMessages TransactionMessage[]
+  participants        TransactionParticipant[]
+}
+
+model TransactionParticipant {
+  id                    String              @id @default(uuid())
+  transactionChatRoomId String
+  userId                String
+  role                  Role
+  clerkId               String?
+  transactionChatRoom   TransactionChatRoom @relation(fields: [transactionChatRoomId], references: [id], onDelete: Cascade)
+  user                  User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model TransactionMessage {
+  id                    String              @id @default(uuid())
+  content               String
+  senderId              String
+  transactionChatRoomId String
+  createdAt             DateTime            @default(now())
+  recipientId           String
+  status                String?
+  isRead                Boolean?            @default(false)
+  recipient             User                @relation("ReceivedTransactionMessages", fields: [recipientId], references: [id], onDelete: Cascade)
+  sender                User                @relation("SentTransactionMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  transactionChatRoom   TransactionChatRoom @relation(fields: [transactionChatRoomId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id                      String   @id @default(uuid())
+  message                 String
+  recipientId             String
+  link                    String?
+  type                    String?
+  title                   String
+  createdAt               DateTime @default(now())
+  isRead                  Boolean? @default(false)
+  affiliateChildShare     Int?
+  affiliateParentShare    Int?
+  affiliateParentUsername String?
+  affiliateShare          Int?
+  affilliateUsername      String?
+  buyPrice                Int?
+  contentName             String?
+  imageLink               String?
+  resellPrice             Int?
+  resellerUsername        String?
+  senderUsername          String?
+  upsellPrice             Int?
+  vendorUsername          String?
+  recipient               User     @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, isRead, createdAt(sort: Desc)], map: "idx_notification_recipient")
+  @@index([recipientId, type, createdAt(sort: Desc)], map: "idx_notification_type")
+}
+
+model ScheduledSplit {
+  id                String       @id @default(uuid())
+  vendorId          String?
+  upsellerId        String?
+  buyerId           String
+  vendorAmount      Int?
+  upsellerAmount    Int?
+  platformAmount    Int
+  status            SplitStatus  @default(PENDING)
+  scheduledFor      DateTime?
+  executeWhen       String?
+  executedAt        DateTime?
+  attempts          Int          @default(0)
+  lastAttemptAt     DateTime?
+  failureReason     String?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  paymentReference  String       @unique
+  resellerAmount    Int?
+  resellerId        String?
+  transactionId     String?
+  transactionRoomId String?
+  payouts           Payout[]     @relation("ScheduledSplitPayouts")
+  payment           Payment      @relation(fields: [paymentReference], references: [reference])
+  transaction       Transaction? @relation(fields: [transactionId], references: [id])
+}
+
+model ContactUsMessage {
+  id        String   @id @default(uuid())
+  name      String
+  email     String
+  subject   String
+  message   String
+  consent   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model TransactionIssue {
+  id                    String              @id @default(uuid())
+  transactionChatRoomId String
+  userId                String
+  issueType             String
+  description           String
+  status                String              @default("PENDING")
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+  transactionChatRoom   TransactionChatRoom @relation(fields: [transactionChatRoomId], references: [id], onDelete: Cascade)
+}
+
+model PriceNegotiation {
+  id                    String              @id @default(uuid())
+  transactionChatRoomId String
+  proposedByUserId      String
+  proposedPrice         Int
+  proposedUpsellPrice   Int?
+  reason                String
+  status                String              @default("PENDING")
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+  proposedBy            User                @relation(fields: [proposedByUserId], references: [id], onDelete: Cascade)
+  transactionChatRoom   TransactionChatRoom @relation(fields: [transactionChatRoomId], references: [id], onDelete: Cascade)
+
+  @@index([transactionChatRoomId])
+  @@index([status])
+  @@index([transactionChatRoomId, status])
+}
+
+model Task {
+  id              String       @id @default(uuid())
+  title           String
+  description     String?
+  type            String?
+  status          TaskStatus   @default(PENDING)
+  priority        TaskPriority @default(LOW)
+  creatorId       String
+  targetType      String?
+  targetId        String?
+  tags            String[]     @default([])
+  startAt         DateTime?
+  dueAt           DateTime?
+  completedAt     DateTime?
+  progress        Int          @default(0)
+  estimateMinutes Int?
+  timeSpentMin    Int          @default(0)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  creator         User         @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@index([creatorId], map: "idx_task_creator")
+  @@index([dueAt], map: "idx_task_dueAt")
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  SNOOZED
+  COMPLETED
+  CANCELLED
+  SCHEDULED
+}
+
+enum Role {
+  BUYER
+  UPSELLER
+  VENDOR
+}
+
+enum SplitStatus {
+  PENDING
+  SCHEDULED
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
