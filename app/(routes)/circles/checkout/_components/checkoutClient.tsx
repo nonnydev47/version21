@@ -2764,13 +2764,16 @@ export const CheckOutClient: React.FC<PageProps> = ({ transactionRoom, buyerId, 
                                                         setSubmittingPriceChange(true);
 
                                                         try {
-                                                            const response = await fetch('/api/checkout/update-buy-price', {
+                                                            const response = await fetch('/api/checkout/adjust-price', {
                                                                 method: 'POST',
                                                                 headers: { 'Content-Type': 'application/json' },
                                                                 body: JSON.stringify({
                                                                     transactionRoomId: transactionRoom?.id,
-                                                                    proposedPrice: priceValue,
+                                                                    transactionType: 'Buy',
+                                                                    newPrice: priceValue,
                                                                     reason: priceChangeReason,
+                                                                    isApproval: true,
+                                                                    requestedBy: participant.role,
                                                                 }),
                                                             });
 
