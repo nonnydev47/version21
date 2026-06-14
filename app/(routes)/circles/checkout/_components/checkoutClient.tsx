@@ -2663,7 +2663,7 @@ export const CheckOutClient: React.FC<PageProps> = ({ transactionRoom, buyerId, 
                                             </Button>
                                             <Button
                                                 onClick={async () => {
-                                                    if (transactionType === 'Resell') {
+                                                    if (transactionType === 'Resell' || (transactionType === 'Buy' && participant.role === 'VENDOR')) {
                                                         setPriceChangeReason('Direct price adjustment by vendor');
                                                     }
 
@@ -2739,6 +2739,66 @@ export const CheckOutClient: React.FC<PageProps> = ({ transactionRoom, buyerId, 
                                                         } catch (error: any) {
                                                             console.error('Error updating resell price:', error);
                                                             toast.error(error.message || 'Failed to update resell price');
+                                                        } finally {
+                                                            setSubmittingPriceChange(false);
+                                                        }
+
+                                                        return;
+                                                    }
+
+                                                    // --- direct Buy update for Vendor (no negotiation flow) ---
+                                                    if (transactionType === 'Buy' && participant.role === 'VENDOR') {
+                                                        const buyOriginalPrice = transactionRoom?.buy?.content?.price ?? 0;
+
+                                                        if (!buyOriginalPrice || buyOriginalPrice === 0) {
+                                                            toast.error('Unable to fetch original price. Please try again.');
+                                                            return;
+                                                        }
+
+                                                        const priceValue = parseFloat(newPrice);
+                                                        if (isNaN(priceValue) || priceValue <= 0) {
+                                                            toast.error('Please enter a valid price');
+                                                            return;
+                                                        }
+
+                                                        setSubmittingPriceChange(true);
+
+                                                        try {
+                                                            const response = await fetch('/api/checkout/update-buy-price', {
+                                                                method: 'POST',
+                                                                headers: { 'Content-Type': 'application/json' },
+                                                                body: JSON.stringify({
+                                                                    transactionRoomId: transactionRoom?.id,
+                                                                    proposedPrice: priceValue,
+                                                                    reason: priceChangeReason,
+                                                                }),
+                                                            });
+
+                                                            const data = await response.json();
+                                                            if (!response.ok) {
+                                                                throw new Error(data.error || 'Failed to update buy price');
+                                                            }
+
+                                                            // Create fancy system message
+                                                            const sysMsg = `💰 Vendor has adjusted the price from ₦${buyOriginalPrice.toLocaleString()} to ₦${priceValue.toLocaleString()}\n\n📝 Reason: ${priceChangeReason || 'No reason provided'}`;
+
+                                                            setMessages(prev => [...prev, {
+                                                                id: `temp-${Date.now()}`,
+                                                                content: sysMsg,
+                                                                senderId: participant.user.id,
+                                                                recipientId: selectedRecipient?.id || '',
+                                                                createdAt: new Date(),
+                                                                status: 'sent' as MessageStatus,
+                                                            }]);
+
+                                                            toast.success('Price adjusted successfully!');
+                                                            setAdjustPriceOpen(false);
+                                                            setNewPrice('');
+                                                            setPriceChangeReason('');
+                                                            router.refresh();
+                                                        } catch (error: any) {
+                                                            console.error('Error updating buy price:', error);
+                                                            toast.error(error.message || 'Failed to update buy price');
                                                         } finally {
                                                             setSubmittingPriceChange(false);
                                                         }
